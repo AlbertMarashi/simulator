@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AutoSynth UI — Mockup C: Minimal Edge</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg-deep: #0c0c18;
+    --bg-canvas: #1a1a2e;
+    --bg-surface: rgba(12, 12, 24, 0.8);
+    --border: rgba(255,255,255,0.06);
+    --text-1: rgba(255,255,255,0.9);
+    --text-2: rgba(255,255,255,0.5);
+    --text-3: rgba(255,255,255,0.25);
+    --text-4: rgba(255,255,255,0.12);
+    --accent: #818cf8;
+    --green: #4ade80;
+  }
+
+  body {
+    background: var(--bg-canvas);
+    color: #e0e0e0;
+    font-family: 'Inter', -apple-system, system-ui, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    user-select: none;
+  }
+
+  /* ── Full-bleed canvas ── */
+  .canvas-bg {
+    position: absolute;
+    inset: 0;
+    background: var(--bg-canvas);
+    background-image:
+      radial-gradient(circle, rgba(255,255,255,0.28) 1.2px, transparent 1.2px),
+      radial-gradient(circle, rgba(255,255,255,0.08) 0.7px, transparent 0.7px);
+    background-size: 200px 200px, 20px 20px;
+  }
+
+  /* ── Top bar: ultra-thin, edge to edge ── */
+  .top-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 40px;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    background: rgba(12, 12, 24, 0.65);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(24px);
+    gap: 0;
+  }
+
+  .top-bar .logo {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-1);
+    letter-spacing: -0.04em;
+    margin-right: 24px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .top-bar .logo .mark {
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    background: linear-gradient(135deg, #818cf8 0%, #6366f1 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .top-bar .logo .dim {
+    color: var(--text-3);
+    font-weight: 400;
+  }
+
+  .tool-group {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    background: rgba(255,255,255,0.03);
+    border-radius: 7px;
+    padding: 2px;
+  }
+
+  .tool-group button {
+    font-family: 'Inter', sans-serif;
+    padding: 5px 14px;
+    background: transparent;
+    color: var(--text-2);
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 11.5px;
+    font-weight: 500;
+    transition: all 0.12s;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .tool-group button:hover {
+    color: var(--text-1);
+    background: rgba(255,255,255,0.04);
+  }
+  .tool-group button.active {
+    background: rgba(255,255,255,0.08);
+    color: var(--text-1);
+  }
+  .tool-group button .key {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    padding: 1px 4px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 3px;
+    color: var(--text-3);
+  }
+
+  .top-bar .spacer { flex: 1; }
+
+  .top-bar .sep {
+    width: 1px;
+    height: 18px;
+    background: var(--border);
+    margin: 0 12px;
+  }
+
+  .run-btn {
+    font-family: 'Inter', sans-serif;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 16px;
+    background: var(--text-1);
+    color: var(--bg-deep);
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 11.5px;
+    font-weight: 600;
+    transition: all 0.12s;
+  }
+  .run-btn:hover {
+    background: #fff;
+  }
+  .run-btn .play-icon {
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-width: 4px 0 4px 7px;
+    border-color: transparent transparent transparent var(--bg-deep);
+  }
+
+  /* ── Material pill (below toolbar) ── */
+  .material-pill {
+    position: absolute;
+    top: 52px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 14px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    backdrop-filter: blur(16px);
+    font-size: 10.5px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .material-pill .mat-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #e8a45a;
+  }
+  .material-pill .mat-name {
+    color: var(--text-2);
+  }
+  .material-pill .mat-rho {
+    color: var(--text-4);
+  }
+  .material-pill .pipe {
+    color: var(--text-4);
+  }
+  .material-pill .cross-section {
+    color: var(--text-3);
+  }
+
+  /* ── Hints ── */
+  .hints {
+    position: absolute;
+    bottom: 44px;
+    right: 16px;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+  }
+  .hint-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .kbd {
+    font-family: 'JetBrains Mono', monospace;
+    padding: 2px 6px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--text-2);
+    font-size: 9px;
+    font-weight: 500;
+    backdrop-filter: blur(8px);
+  }
+  .hint-label {
+    color: var(--text-3);
+    font-size: 10px;
+  }
+
+  /* ── Scale ── */
+  .scale-legend {
+    position: absolute;
+    bottom: 44px;
+    left: 16px;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .scale-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .scale-bar {
+    width: 60px;
+    height: 2px;
+    background: var(--text-2);
+    border-radius: 1px;
+    position: relative;
+  }
+  .scale-bar::before, .scale-bar::after {
+    content: '';
+    position: absolute;
+    width: 1px; height: 7px;
+    background: var(--text-2);
+    top: -2.5px;
+  }
+  .scale-bar::before { left: 0; }
+  .scale-bar::after { right: 0; }
+  .scale-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-3);
+  }
+
+  /* ── Bottom status ── */
+  .status-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    background: rgba(12, 12, 24, 0.55);
+    border-top: 1px solid var(--border);
+    backdrop-filter: blur(16px);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-3);
+    gap: 16px;
+    z-index: 100;
+  }
+  .status-bar .dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--green);
+    display: inline-block;
+    margin-right: 4px;
+  }
+  .status-bar .spacer { flex: 1; }
+  .status-bar .muted { color: var(--text-4); }
+</style>
+</head>
+<body>
+
+<div class="canvas-bg"></div>
+
+<!-- Top bar -->
+<div class="top-bar">
+  <div class="logo">
+    <div class="mark">A</div>
+    auto<span class="dim">synth</span>
+  </div>
+
+  <div class="tool-group">
+    <button class="active">Wire <span class="key">W</span></button>
+    <button>Transistor <span class="key">T</span></button>
+    <button>Capacitor <span class="key">C</span></button>
+    <button>Resistor <span class="key">R</span></button>
+  </div>
+
+  <div class="sep"></div>
+
+  <div class="tool-group">
+    <button>Select <span class="key">V</span></button>
+    <button>Delete <span class="key">X</span></button>
+  </div>
+
+  <div class="spacer"></div>
+
+  <button class="run-btn">
+    <span class="play-icon"></span>
+    Run
+  </button>
+</div>
+
+<!-- Material context pill -->
+<div class="material-pill">
+  <span class="mat-dot"></span>
+  <span class="mat-name">Copper</span>
+  <span class="pipe">|</span>
+  <span class="mat-rho">1.68e-8 ohm m</span>
+  <span class="pipe">|</span>
+  <span class="cross-section">1 nm x 1 nm</span>
+</div>
+
+<!-- Scale -->
+<div class="scale-legend">
+  <div class="scale-bar-row">
+    <div class="scale-bar"></div>
+    <span class="scale-value">100 nm</span>
+  </div>
+</div>
+
+<!-- Hints -->
+<div class="hints">
+  <div class="hint-row">
+    <span class="kbd">Click</span>
+    <span class="hint-label">place node</span>
+  </div>
+  <div class="hint-row">
+    <span class="kbd">Scroll</span>
+    <span class="hint-label">zoom / wire width</span>
+  </div>
+  <div class="hint-row">
+    <span class="kbd">Drag</span>
+    <span class="hint-label">pan</span>
+  </div>
+</div>
+
+<!-- Status bar -->
+<div class="status-bar">
+  <span><span class="dot"></span>Ready</span>
+  <span>0 nodes</span>
+  <span>0 wires</span>
+  <span class="spacer"></span>
+  <span class="muted">x: 0.000 nm &nbsp; y: 0.000 nm</span>
+  <span>wire</span>
+</div>
+
+</body>
+</html>

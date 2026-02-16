@@ -2,8 +2,8 @@
 //! engine correctly computes steady-state voltages using Ohm's law
 //! and RC charge dynamics.
 
-use sim_core::units::{Area, Length};
-use sim_core::{Circuit, Material, Node, Position};
+use sim_core::units::Length;
+use sim_core::{Circuit, CrossSection, Material, Node, Position};
 
 #[test]
 fn equal_length_wires_settle_to_half_vcc() {
@@ -15,7 +15,7 @@ fn equal_length_wires_settle_to_half_vcc() {
     // Both wires: same material, same cross-section, same length.
     // R1 = R2, so V_mid = VCC / 2 = 2.5V
     let copper = Material::copper();
-    let area = Area::um2(1.0);
+    let area = CrossSection::rectangular(Length::um(1.0), Length::um(1.0));
 
     let mut circuit = Circuit::new();
 
@@ -49,10 +49,10 @@ fn unequal_length_wires_voltage_ratio() {
     //   VCC (0,0) ──[1mm]── mid (1mm,0) ──[3mm]── GND (4mm,0)
     //
     let copper = Material::copper();
-    let area = Area::um2(1.0);
+    let area = CrossSection::rectangular(Length::um(1.0), Length::um(1.0));
 
-    let expected_r1 = copper.resistivity * 1e-3 / area.square_meters();
-    let expected_r2 = copper.resistivity * 3e-3 / area.square_meters();
+    let expected_r1 = copper.base_resistivity() * 1e-3 / area.area().square_meters();
+    let expected_r2 = copper.base_resistivity() * 3e-3 / area.area().square_meters();
     let expected_v = 5.0 * expected_r2 / (expected_r1 + expected_r2);
 
     let mut circuit = Circuit::new();
@@ -82,7 +82,7 @@ fn wire_placed_diagonally_uses_euclidean_distance() {
     //
     // Both wires are 5mm, so equal R → V_mid = 2.5V
     let copper = Material::copper();
-    let area = Area::um2(1.0);
+    let area = CrossSection::rectangular(Length::um(1.0), Length::um(1.0));
 
     let mut circuit = Circuit::new();
 

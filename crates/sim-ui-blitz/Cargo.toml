@@ -1,0 +1,14 @@
+[package]
+name = "sim-ui-blitz"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+dioxus = { version = "0.7", features = ["desktop"] }
+sim-core = { path = "../sim-core" }
+sim-editor = { path = "../sim-editor" }
+wgpu = "28"
+bytemuck = { version = "1", features = ["derive"] }
+pollster = "0.4"
+log = "0.4"
+muda = "0.17.0"

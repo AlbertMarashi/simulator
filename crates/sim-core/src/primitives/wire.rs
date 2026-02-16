@@ -1,60 +1,53 @@
-//! Wires and materials — physical connections with geometry-derived electrical properties.
+//! Wires — physical connections with geometry-derived electrical properties.
 
+use super::cross_section::CrossSection;
+use super::material::Material;
 use super::node::NodeId;
-use crate::units::Area;
 
-/// Physical properties of a conductor material.
+/// A stable handle to a wire in the circuit.
 ///
-/// Everything from copper traces to carbon-film resistors can be
-/// described by these properties. The geometry of the wire (length
-/// from node positions, cross-section area) combined with the material
-/// determines resistance and capacitance.
-#[derive(Clone, Copy, Debug)]
-pub struct Material {
-    /// Electrical resistivity in Ω·m (e.g. copper ≈ 1.68e-8).
-    pub resistivity: f64,
-    /// Parasitic capacitance per unit length in F/m.
-    pub capacitance_per_meter: f64,
-}
-
-impl Material {
-    /// Copper: ρ = 1.68e-8 Ω·m, ~0.2 fF/μm parasitic capacitance.
-    pub fn copper() -> Self {
-        Material {
-            resistivity: 1.68e-8,
-            capacitance_per_meter: 2e-10,
-        }
-    }
-
-    /// Aluminum: ρ = 2.65e-8 Ω·m, ~0.2 fF/μm parasitic capacitance.
-    pub fn aluminum() -> Self {
-        Material {
-            resistivity: 2.65e-8,
-            capacitance_per_meter: 2e-10,
-        }
-    }
-}
+/// Backed by a [`slot_map::Key`] — remains valid across insertions and
+/// deletions of other wires. A stale `WireId` (from a removed wire) will
+/// fail lookups rather than silently referring to a different wire.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct WireId(pub(crate) slot_map::Key);
 
 /// A physical wire connecting two nodes.
 ///
 /// The wire's length is not stored — it is derived from the Euclidean
 /// distance between its endpoint nodes in the circuit. Only the material
-/// and cross-section area are intrinsic to the wire itself.
+/// and cross-section geometry are intrinsic to the wire itself.
 ///
-/// Resistance: `R = ρ × length / cross_section_area`
+/// Resistance: `R = ρ × length / cross_section.area()`
 /// Capacitance: `C = capacitance_per_meter × length`
 #[derive(Clone, Debug)]
 pub(crate) struct Wire {
     pub(crate) node_a: NodeId,
     pub(crate) node_b: NodeId,
-    pub(crate) cross_section_area: Area,
+    pub(crate) cross_section: CrossSection,
     pub(crate) material: Material,
+    /// Optional control node for voltage-controlled materials.
+    /// The control voltage is measured relative to node_a (source).
+    pub(crate) control_node: Option<NodeId>,
+    /// Cached Euclidean distance between endpoints (meters).
+    /// Computed once at wire creation; does not change during simulation.
+    pub(crate) length: f64,
 }
 
 impl Wire {
-    /// Computes resistance given a length in meters: R = ρ × L / A.
-    pub(crate) fn resistance(&self, length: f64) -> f64 {
-        self.material.resistivity * length / self.cross_section_area.square_meters()
+    /// Computes resistance given length, voltage difference, and control voltage.
+    ///
+    /// - `voltage_diff`: Va - Vb across the wire (for longitudinal field)
+    /// - `control_voltage`: gate-source voltage (for voltage-controlled channels)
+    pub(crate) fn resistance(
+        &self,
+        length: f64,
+        voltage_diff: f64,
+        control_voltage: f64,
+    ) -> f64 {
+        let field = voltage_diff.abs() / length;
+        self.material.resistivity(field, control_voltage) * length
+            / self.cross_section.area().square_meters()
     }
 
     /// Computes parasitic capacitance given a length in meters: C = c_per_m × L.

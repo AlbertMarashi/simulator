@@ -2,9 +2,13 @@
 
 use crate::units::Length;
 
-/// A handle to a node in the circuit.
+/// A stable handle to a node in the circuit.
+///
+/// Backed by a [`slot_map::Key`] — remains valid across insertions and
+/// deletions of other nodes. A stale `NodeId` (from a removed node) will
+/// fail lookups rather than silently referring to a different node.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct NodeId(pub(crate) usize);
+pub struct NodeId(pub(crate) slot_map::Key);
 
 /// A 2D position using type-safe [`Length`] values.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -36,10 +40,7 @@ impl Position {
 #[derive(Clone, Debug)]
 pub enum Node {
     /// Pinned to a constant voltage (e.g. VCC, GND).
-    Fixed {
-        voltage: f64,
-        position: Position,
-    },
+    Fixed { voltage: f64, position: Position },
     /// Floating node with a capacitance (farads) and current voltage.
     Floating {
         capacitance: f64,
@@ -80,14 +81,21 @@ impl Node {
     }
 
     /// Adds parasitic capacitance to a floating node. Fixed nodes are unaffected.
-    pub(crate) fn add_capacitance(&mut self, extra: f64) {
+    pub fn add_capacitance(&mut self, extra: f64) {
         if let Node::Floating { capacitance, .. } = self {
             *capacitance += extra;
         }
     }
 
+    /// Subtracts parasitic capacitance from a floating node. Fixed nodes are unaffected.
+    pub fn subtract_capacitance(&mut self, amount: f64) {
+        if let Node::Floating { capacitance, .. } = self {
+            *capacitance -= amount;
+        }
+    }
+
     /// Returns the capacitance of a floating node, or `None` for fixed nodes.
-    pub(crate) fn capacitance(&self) -> Option<f64> {
+    pub fn capacitance(&self) -> Option<f64> {
         match self {
             Node::Fixed { .. } => None,
             Node::Floating { capacitance, .. } => Some(*capacitance),

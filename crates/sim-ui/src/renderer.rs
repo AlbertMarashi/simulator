@@ -1,7 +1,10 @@
 use bytemuck::Zeroable;
+use sim_core::{Circuit, WireId};
 
-use crate::camera::Camera;
-use crate::grid::{self, GridUniforms};
+use sim_editor::camera::Camera;
+use sim_editor::grid::{self, GridUniforms};
+use crate::text::TextOverlay;
+use crate::wire_renderer::WireRenderer;
 use std::sync::Arc;
 use wgpu::util::DeviceExt;
 use winit::window::Window;
@@ -14,6 +17,8 @@ pub struct RenderState {
     grid_pipeline: wgpu::RenderPipeline,
     grid_uniform_buffer: wgpu::Buffer,
     grid_bind_group: wgpu::BindGroup,
+    wire_renderer: WireRenderer,
+    text_overlay: TextOverlay,
 }
 
 impl RenderState {
@@ -83,6 +88,8 @@ impl RenderState {
         });
 
         let grid_pipeline = create_grid_pipeline(&device, format, &bind_group_layout);
+        let wire_renderer = WireRenderer::new(&device, format);
+        let text_overlay = TextOverlay::new(&device, &queue, format);
 
         Self {
             device,
@@ -92,6 +99,8 @@ impl RenderState {
             grid_pipeline,
             grid_uniform_buffer,
             grid_bind_group,
+            wire_renderer,
+            text_overlay,
         }
     }
 
@@ -102,8 +111,19 @@ impl RenderState {
         self.surface.configure(&self.device, &self.surface_config);
     }
 
-    /// Renders a single frame: clears to dark background, then draws the dot grid.
-    pub fn render(&self, camera: &Camera) {
+    /// Renders a single frame: clears to dark background, draws the dot grid,
+    /// then wires, then text labels on top.
+    pub fn render(
+        &mut self,
+        camera: &Camera,
+        circuit: &Circuit,
+        preview_wire: Option<((f64, f64), (f64, f64), sim_core::CrossSection)>,
+        selected_wire: Option<(WireId, (f64, f64))>,
+        hover_indicator: Option<(f64, f64)>,
+        snap_indicator: Option<(f64, f64)>,
+        sim_active: bool,
+        sim_running: bool,
+    ) {
         let frame = match self.surface.get_current_texture() {
             Ok(frame) => frame,
             Err(wgpu::SurfaceError::Lost) => return,
@@ -118,6 +138,23 @@ impl RenderState {
         let uniforms = grid::build_uniforms(camera);
         self.queue
             .write_buffer(&self.grid_uniform_buffer, 0, bytemuck::bytes_of(&uniforms));
+
+        // Update wire vertices
+        self.wire_renderer.update(
+            &self.device,
+            &self.queue,
+            camera,
+            circuit,
+            preview_wire,
+            selected_wire,
+            hover_indicator,
+            snap_indicator,
+            sim_active,
+        );
+
+        // Prepare text glyphs for this frame
+        self.text_overlay
+            .update(&self.device, &self.queue, camera, sim_running);
 
         let view = frame.texture.create_view(&Default::default());
         let mut encoder = self
@@ -146,15 +183,21 @@ impl RenderState {
                 ..Default::default()
             });
 
-            // Full-screen triangle: 3 vertices, no vertex buffer.
-            // The vertex shader generates positions from vertex_index.
+            // 1. Grid background
             render_pass.set_pipeline(&self.grid_pipeline);
             render_pass.set_bind_group(0, &self.grid_bind_group, &[]);
             render_pass.draw(0..3, 0..1);
+
+            // 2. Wire line segments (committed + preview)
+            self.wire_renderer.render(&mut render_pass);
+
+            // 3. Text labels on top
+            self.text_overlay.render(&mut render_pass);
         }
 
         self.queue.submit(std::iter::once(encoder.finish()));
         frame.present();
+        self.text_overlay.trim();
     }
 }
 
@@ -166,7 +209,7 @@ fn create_grid_pipeline(
 ) -> wgpu::RenderPipeline {
     let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
         label: Some("grid shader"),
-        source: wgpu::ShaderSource::Wgsl(include_str!("shaders/grid.wgsl").into()),
+        source: wgpu::ShaderSource::Wgsl(sim_editor::GRID_SHADER_WGSL.into()),
     });
 
     let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {

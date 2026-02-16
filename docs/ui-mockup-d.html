@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AutoSynth UI — Mockup D: Full Layout</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg-0: #0a0a16;
+    --bg-1: #0f0f1c;
+    --bg-2: #1a1a2e;
+    --bg-surface: rgba(12, 12, 26, 0.85);
+    --border: rgba(255,255,255,0.06);
+    --border-hover: rgba(255,255,255,0.10);
+    --text-1: rgba(255,255,255,0.92);
+    --text-2: rgba(255,255,255,0.55);
+    --text-3: rgba(255,255,255,0.30);
+    --text-4: rgba(255,255,255,0.14);
+    --accent: #818cf8;
+    --accent-dim: #6366f1;
+    --green: #4ade80;
+    --yellow: #fbbf24;
+    --red: #f87171;
+    --copper: #e8a45a;
+    --cyan: #22d3ee;
+    --panel-w: 240px;
+    --sidebar-w: 42px;
+  }
+
+  body {
+    background: var(--bg-0);
+    color: #e0e0e0;
+    font-family: 'Inter', -apple-system, system-ui, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    user-select: none;
+    display: grid;
+    grid-template-columns: var(--sidebar-w) 1fr var(--panel-w);
+    grid-template-rows: 1fr 28px;
+  }
+
+  /* ═══════════════════════════════════════════════
+     LEFT SIDEBAR
+     ═══════════════════════════════════════════════ */
+  .sidebar {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    background: var(--bg-0);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 0;
+    gap: 1px;
+  }
+
+  .sidebar .logo-mark {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background: linear-gradient(135deg, #818cf8 0%, #6366f1 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 14px;
+    flex-shrink: 0;
+  }
+
+  .sidebar button {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    color: var(--text-3);
+    font-size: 15px;
+    transition: all 0.12s;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .sidebar button:hover {
+    color: var(--text-2);
+    background: rgba(255,255,255,0.03);
+  }
+  .sidebar button.active {
+    color: var(--text-1);
+    background: rgba(255,255,255,0.06);
+  }
+  .sidebar button.active::before {
+    content: '';
+    position: absolute;
+    left: -5px;
+    width: 2px;
+    height: 14px;
+    background: var(--accent);
+    border-radius: 0 2px 2px 0;
+  }
+
+  .sidebar .sep {
+    width: 18px;
+    height: 1px;
+    background: var(--border);
+    margin: 6px 0;
+    flex-shrink: 0;
+  }
+
+  .sidebar .spacer { flex: 1; }
+
+  .icon { width: 16px; height: 16px; }
+
+  /* ═══════════════════════════════════════════════
+     CANVAS
+     ═══════════════════════════════════════════════ */
+  .canvas-area {
+    grid-column: 2;
+    grid-row: 1;
+    position: relative;
+    overflow: hidden;
+    background: var(--bg-2);
+    background-image:
+      radial-gradient(circle, rgba(255,255,255,0.28) 1.2px, transparent 1.2px),
+      radial-gradient(circle, rgba(255,255,255,0.08) 0.7px, transparent 0.7px);
+    background-size: 200px 200px, 20px 20px;
+  }
+
+  /* View mode tabs floating top-center of canvas */
+  .view-tabs {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    padding: 3px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    backdrop-filter: blur(20px);
+  }
+  .view-tabs button {
+    font-family: 'Inter', sans-serif;
+    padding: 4px 12px;
+    background: transparent;
+    color: var(--text-3);
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 10.5px;
+    font-weight: 500;
+    transition: all 0.12s;
+    white-space: nowrap;
+  }
+  .view-tabs button:hover {
+    color: var(--text-2);
+  }
+  .view-tabs button.active {
+    background: rgba(255,255,255,0.07);
+    color: var(--text-1);
+  }
+
+  /* Scale legend */
+  .scale-legend {
+    position: absolute;
+    bottom: 14px;
+    left: 14px;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .scale-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .scale-bar {
+    width: 60px;
+    height: 2px;
+    background: var(--text-2);
+    border-radius: 1px;
+    position: relative;
+  }
+  .scale-bar::before, .scale-bar::after {
+    content: '';
+    position: absolute;
+    width: 1px; height: 7px;
+    background: var(--text-2);
+    top: -2.5px;
+  }
+  .scale-bar::before { left: 0; }
+  .scale-bar::after { right: 0; }
+  .scale-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-3);
+  }
+
+  /* Hints */
+  .hints {
+    position: absolute;
+    bottom: 14px;
+    right: 14px;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+  }
+  .hint-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .kbd {
+    font-family: 'JetBrains Mono', monospace;
+    padding: 2px 5px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--text-2);
+    font-size: 9px;
+    font-weight: 500;
+    backdrop-filter: blur(8px);
+  }
+  .hint-label {
+    color: var(--text-3);
+    font-size: 10px;
+  }
+
+  /* ═══════════════════════════════════════════════
+     RIGHT PANEL
+     ═══════════════════════════════════════════════ */
+  .panel {
+    grid-column: 3;
+    grid-row: 1 / 3;
+    background: var(--bg-1);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .panel-section {
+    padding: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .panel-section-header {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-3);
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+
+  /* ── Simulation controls ── */
+  .sim-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .sim-transport {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .sim-transport button {
+    width: 30px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    cursor: pointer;
+    color: var(--text-2);
+    font-size: 13px;
+    transition: all 0.12s;
+  }
+  .sim-transport button:hover {
+    background: rgba(255,255,255,0.07);
+    color: var(--text-1);
+    border-color: var(--border-hover);
+  }
+  .sim-transport button.primary {
+    background: var(--green);
+    border-color: var(--green);
+    color: #0a0a16;
+    width: 44px;
+  }
+  .sim-transport button.primary:hover {
+    filter: brightness(1.1);
+  }
+
+  .sim-transport .sim-time {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-3);
+    margin-left: auto;
+    white-space: nowrap;
+  }
+
+  /* Sliders */
+  .slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .slider-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-2);
+  }
+  .slider-label .value {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text-3);
+    font-size: 10px;
+  }
+  .slider-track {
+    width: 100%;
+    height: 4px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 2px;
+    position: relative;
+    cursor: pointer;
+  }
+  .slider-fill {
+    height: 100%;
+    border-radius: 2px;
+    position: absolute;
+    left: 0;
+    top: 0;
+  }
+  .slider-fill.accent { background: var(--accent); }
+  .slider-fill.green { background: var(--green); }
+
+  .slider-thumb {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid var(--bg-1);
+    position: absolute;
+    top: -3px;
+    cursor: grab;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+  }
+
+  /* ── Properties (wire/node selected) ── */
+  .prop-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+  }
+
+  .prop-item {
+    padding: 6px 8px;
+    background: rgba(255,255,255,0.02);
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .prop-item.full {
+    grid-column: 1 / 3;
+  }
+  .prop-label {
+    font-size: 9px;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .prop-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-1);
+    font-weight: 500;
+  }
+  .prop-value .unit {
+    color: var(--text-3);
+    font-weight: 400;
+    font-size: 10px;
+  }
+  .prop-value.copper { color: var(--copper); }
+  .prop-value.green { color: var(--green); }
+  .prop-value.yellow { color: var(--yellow); }
+  .prop-value.red { color: var(--red); }
+  .prop-value.cyan { color: var(--cyan); }
+
+  /* ── Layers list ── */
+  .layer-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .layer-row:hover {
+    background: rgba(255,255,255,0.03);
+  }
+  .layer-row .eye {
+    width: 14px;
+    height: 14px;
+    color: var(--text-3);
+    flex-shrink: 0;
+  }
+  .layer-row .eye.off {
+    opacity: 0.3;
+  }
+  .layer-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .layer-name {
+    font-size: 11px;
+    color: var(--text-2);
+    flex: 1;
+  }
+  .layer-count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--text-4);
+  }
+
+  /* ═══════════════════════════════════════════════
+     STATUS BAR
+     ═══════════════════════════════════════════════ */
+  .status-bar {
+    grid-column: 2;
+    grid-row: 2;
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    background: var(--bg-0);
+    border-top: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-3);
+    gap: 14px;
+  }
+  .status-bar .dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--green);
+    display: inline-block;
+    margin-right: 3px;
+  }
+  .status-bar .spacer { flex: 1; }
+  .status-bar .muted { color: var(--text-4); }
+
+  /* ── Misc ── */
+  .play-icon {
+    width: 0; height: 0;
+    border-style: solid;
+    border-width: 5px 0 5px 8px;
+    border-color: transparent transparent transparent currentColor;
+    display: inline-block;
+  }
+  .step-icon {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+  }
+  .step-icon .bar {
+    width: 2px;
+    height: 10px;
+    background: currentColor;
+    border-radius: 1px;
+  }
+  .step-icon .tri {
+    width: 0; height: 0;
+    border-style: solid;
+    border-width: 4px 0 4px 6px;
+    border-color: transparent transparent transparent currentColor;
+  }
+  .pause-icon {
+    display: flex;
+    gap: 2px;
+  }
+  .pause-icon .bar {
+    width: 2.5px;
+    height: 10px;
+    background: currentColor;
+    border-radius: 1px;
+  }
+  .reset-icon {
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ════════════ LEFT SIDEBAR ════════════ -->
+<div class="sidebar">
+  <div class="logo-mark">A</div>
+
+  <!-- Place tools -->
+  <button class="active" title="Wire (W)">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="19" x2="19" y2="5"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/></svg>
+  </button>
+  <button title="Transistor (T)">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6v12"/><path d="M12 8v8"/><path d="M16 6v12"/></svg>
+  </button>
+  <button title="Capacitor (C)">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="9" y1="6" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="18"/><line x1="3" y1="12" x2="9" y2="12"/><line x1="15" y1="12" x2="21" y2="12"/></svg>
+  </button>
+  <button title="Resistor (R)">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3l2-4 2 8 2-8 2 8 2-4h3"/></svg>
+  </button>
+
+  <div class="sep"></div>
+
+  <!-- Edit tools -->
+  <button title="Select (V)">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 3l14 9-7 2-3 7z"/></svg>
+  </button>
+  <button title="Delete (X)">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="7" y1="7" x2="17" y2="17"/><line x1="17" y1="7" x2="7" y2="17"/></svg>
+  </button>
+
+  <div class="spacer"></div>
+
+  <button title="Settings">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v2m0 18v2m11-11h-2M3 12H1m16.36-5.64l-1.42 1.42M7.05 16.95l-1.42 1.42m12.73 0l-1.42-1.42M7.05 7.05L5.63 5.63"/></svg>
+  </button>
+</div>
+
+<!-- ════════════ CANVAS ════════════ -->
+<div class="canvas-area">
+  <!-- View mode tabs -->
+  <div class="view-tabs">
+    <button class="active">Voltage</button>
+    <button>Current</button>
+    <button>Resistance</button>
+    <button>Material</button>
+  </div>
+
+  <!-- Scale -->
+  <div class="scale-legend">
+    <div class="scale-bar-row">
+      <div class="scale-bar"></div>
+      <span class="scale-value">100 nm</span>
+    </div>
+  </div>
+
+  <!-- Hints -->
+  <div class="hints">
+    <div class="hint-row">
+      <span class="kbd">Click</span>
+      <span class="hint-label">place node</span>
+    </div>
+    <div class="hint-row">
+      <span class="kbd">Scroll</span>
+      <span class="hint-label">zoom / wire width</span>
+    </div>
+    <div class="hint-row">
+      <span class="kbd">Drag</span>
+      <span class="hint-label">pan</span>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ RIGHT PANEL ════════════ -->
+<div class="panel">
+  <!-- Simulation -->
+  <div class="panel-section">
+    <div class="panel-section-header">Simulation</div>
+    <div class="sim-controls">
+      <div class="sim-transport">
+        <button class="primary" title="Run">
+          <span class="play-icon"></span>
+        </button>
+        <button title="Step">
+          <span class="step-icon"><span class="tri"></span><span class="bar"></span></span>
+        </button>
+        <button title="Reset">
+          <span class="reset-icon">↺</span>
+        </button>
+        <span class="sim-time">t = 0.00 ns</span>
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-label">
+          <span>Speed</span>
+          <span class="value">1.0x</span>
+        </div>
+        <div class="slider-track">
+          <div class="slider-fill accent" style="width: 50%"></div>
+          <div class="slider-thumb" style="left: calc(50% - 5px)"></div>
+        </div>
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-label">
+          <span>Steps per tick</span>
+          <span class="value">100</span>
+        </div>
+        <div class="slider-track">
+          <div class="slider-fill accent" style="width: 30%"></div>
+          <div class="slider-thumb" style="left: calc(30% - 5px)"></div>
+        </div>
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-label">
+          <span>Max dt</span>
+          <span class="value">1e-12 s</span>
+        </div>
+        <div class="slider-track">
+          <div class="slider-fill accent" style="width: 40%"></div>
+          <div class="slider-thumb" style="left: calc(40% - 5px)"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Properties (wire selected state) -->
+  <div class="panel-section">
+    <div class="panel-section-header">Properties — Wire</div>
+    <div class="prop-grid">
+      <div class="prop-item">
+        <span class="prop-label">Material</span>
+        <span class="prop-value copper">Copper</span>
+      </div>
+      <div class="prop-item">
+        <span class="prop-label">Resistivity</span>
+        <span class="prop-value">1.68e-8 <span class="unit">ohm m</span></span>
+      </div>
+      <div class="prop-item">
+        <span class="prop-label">Length</span>
+        <span class="prop-value">142.1 <span class="unit">nm</span></span>
+      </div>
+      <div class="prop-item">
+        <span class="prop-label">Cross section</span>
+        <span class="prop-value">1 x 1 <span class="unit">nm</span></span>
+      </div>
+      <div class="prop-item">
+        <span class="prop-label">Resistance</span>
+        <span class="prop-value yellow">2.39 <span class="unit">kOhm</span></span>
+      </div>
+      <div class="prop-item">
+        <span class="prop-label">Current</span>
+        <span class="prop-value cyan">1.37 <span class="unit">uA</span></span>
+      </div>
+      <div class="prop-item full">
+        <span class="prop-label">Voltage drop</span>
+        <span class="prop-value">3.28 <span class="unit">mV</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wire tool options -->
+  <div class="panel-section">
+    <div class="panel-section-header">Wire Tool</div>
+    <div class="sim-controls">
+      <div class="slider-row">
+        <div class="slider-label">
+          <span>Width</span>
+          <span class="value">1 nm</span>
+        </div>
+        <div class="slider-track">
+          <div class="slider-fill green" style="width: 15%"></div>
+          <div class="slider-thumb" style="left: calc(15% - 5px)"></div>
+        </div>
+      </div>
+      <div class="slider-row">
+        <div class="slider-label">
+          <span>Height</span>
+          <span class="value">1 nm</span>
+        </div>
+        <div class="slider-track">
+          <div class="slider-fill green" style="width: 15%"></div>
+          <div class="slider-thumb" style="left: calc(15% - 5px)"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Layers -->
+  <div class="panel-section">
+    <div class="panel-section-header">Layers</div>
+    <div style="display: flex; flex-direction: column; gap: 2px;">
+      <div class="layer-row">
+        <svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        <div class="layer-dot" style="background: var(--copper)"></div>
+        <span class="layer-name">Copper wires</span>
+        <span class="layer-count">12</span>
+      </div>
+      <div class="layer-row">
+        <svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        <div class="layer-dot" style="background: var(--accent)"></div>
+        <span class="layer-name">Transistors</span>
+        <span class="layer-count">4</span>
+      </div>
+      <div class="layer-row">
+        <svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        <div class="layer-dot" style="background: var(--yellow)"></div>
+        <span class="layer-name">Capacitors</span>
+        <span class="layer-count">2</span>
+      </div>
+      <div class="layer-row">
+        <svg class="eye off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        <div class="layer-dot" style="background: var(--text-3)"></div>
+        <span class="layer-name" style="opacity: 0.4">Nodes</span>
+        <span class="layer-count" style="opacity: 0.4">8</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ STATUS BAR ════════════ -->
+<div class="status-bar">
+  <span><span class="dot"></span>Ready</span>
+  <span>8 nodes</span>
+  <span>12 wires</span>
+  <span class="spacer"></span>
+  <span class="muted">x: 42.3 nm &nbsp; y: -17.8 nm</span>
+  <span class="muted">zoom: 1.2M</span>
+  <span>wire</span>
+</div>
+
+</body>
+</html>

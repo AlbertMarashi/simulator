@@ -1,8 +1,8 @@
 //! Tests for wire geometry — verifying that resistance and capacitance
 //! are correctly derived from material properties and wire length.
 
-use sim_core::units::{Area, Length};
-use sim_core::{Circuit, Material, Node, Position};
+use sim_core::units::Length;
+use sim_core::{Circuit, CrossSection, Material, Node, Position};
 
 #[test]
 fn copper_wire_resistance_from_node_positions() {
@@ -13,7 +13,7 @@ fn copper_wire_resistance_from_node_positions() {
     // We verify indirectly: a voltage divider with known geometry
     // must produce the correct voltage ratio.
     let copper = Material::copper();
-    let area = Area::um2(1.0);
+    let area = CrossSection::rectangular(Length::um(1.0), Length::um(1.0));
 
     let mut circuit = Circuit::new();
 
@@ -51,8 +51,8 @@ fn thicker_wire_has_lower_resistance() {
     let mid = circuit.add_node(Node::floating(Position::new(Length::mm(1.0), Length::mm(0.0))));
     let gnd = circuit.add_node(Node::fixed(0.0, Position::new(Length::mm(2.0), Length::mm(0.0))));
 
-    circuit.add_wire(vcc, mid, copper, Area::um2(1.0)); // thin
-    circuit.add_wire(mid, gnd, copper, Area::um2(4.0)); // thick (4× area = 1/4 resistance)
+    circuit.add_wire(vcc, mid, copper, CrossSection::rectangular(Length::um(1.0), Length::um(1.0))); // thin
+    circuit.add_wire(mid, gnd, copper, CrossSection::rectangular(Length::um(2.0), Length::um(2.0))); // thick (4× area = 1/4 resistance)
 
     circuit.run(1_000, 1e-13);
 
@@ -73,7 +73,7 @@ fn aluminum_wire_has_higher_resistance_than_copper() {
     // V_mid = VCC × R_al / (R_cu + R_al) = 5 × 2.65 / (1.68 + 2.65) ≈ 3.06V
     let copper = Material::copper();
     let aluminum = Material::aluminum();
-    let area = Area::um2(1.0);
+    let area = CrossSection::rectangular(Length::um(1.0), Length::um(1.0));
 
     let mut circuit = Circuit::new();
 

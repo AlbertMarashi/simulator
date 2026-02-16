@@ -3,3 +3,6 @@ name = "sim-core"
 version = "0.1.0"
 edition = "2021"
 description = "Analog circuit simulation engine"
+
+[dependencies]
+slot_map = { path = "../slot-map" }

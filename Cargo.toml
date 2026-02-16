@@ -1,6 +1,9 @@
 [workspace]
 members = [
     "crates/sim-core",
-    "crates/sim-ui",
+    "crates/sim-editor",
+    # "crates/sim-ui",
+    "crates/sim-ui-blitz",
+    "crates/slot-map",
 ]
 resolver = "2"

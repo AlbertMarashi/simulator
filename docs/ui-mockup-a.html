@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AutoSynth UI — Mockup A: Floating Panels</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #1a1a2e;
+    color: #e0e0e0;
+    font-family: 'Inter', -apple-system, system-ui, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    user-select: none;
+  }
+
+  /* ── Canvas fills everything ── */
+  .canvas-bg {
+    position: absolute;
+    inset: 0;
+    background: #1a1a2e;
+    /* Simulated dot grid */
+    background-image:
+      radial-gradient(circle, rgba(255,255,255,0.30) 1px, transparent 1px),
+      radial-gradient(circle, rgba(255,255,255,0.10) 0.8px, transparent 0.8px);
+    background-size: 200px 200px, 20px 20px;
+    background-position: 0 0, 0 0;
+  }
+
+  /* ── Floating toolbar ── */
+  .toolbar {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    background: rgba(10, 10, 22, 0.85);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 10px;
+    backdrop-filter: blur(20px);
+  }
+
+  .toolbar .logo {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.9);
+    padding: 0 12px 0 10px;
+    letter-spacing: -0.03em;
+  }
+  .toolbar .logo .dim { color: rgba(255,255,255,0.3); font-weight: 400; }
+
+  .toolbar .sep {
+    width: 1px;
+    height: 22px;
+    background: rgba(255,255,255,0.08);
+    margin: 0 4px;
+  }
+
+  .toolbar button {
+    font-family: 'Inter', sans-serif;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    background: transparent;
+    color: rgba(255,255,255,0.45);
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    transition: all 0.15s;
+  }
+  .toolbar button:hover {
+    color: rgba(255,255,255,0.8);
+    background: rgba(255,255,255,0.05);
+  }
+  .toolbar button.active {
+    background: rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.95);
+  }
+  .toolbar button .shortcut {
+    font-size: 10px;
+    color: rgba(255,255,255,0.2);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .toolbar .run-btn {
+    background: rgba(255,255,255,0.9);
+    color: #1a1a2e;
+    font-weight: 600;
+    padding: 7px 18px;
+    border-radius: 7px;
+    margin-left: 2px;
+  }
+  .toolbar .run-btn:hover {
+    background: #fff;
+    color: #0a0a18;
+  }
+
+  /* ── Hints (bottom-right) ── */
+  .hints {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+  }
+  .hint-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .hint-row .kbd {
+    font-family: 'JetBrains Mono', monospace;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 7px;
+    min-width: 20px;
+    height: 20px;
+    background: rgba(10, 10, 22, 0.7);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 4px;
+    color: rgba(255,255,255,0.5);
+    font-size: 10px;
+    font-weight: 500;
+    backdrop-filter: blur(8px);
+  }
+  .hint-row .label {
+    color: rgba(255,255,255,0.25);
+    font-size: 11px;
+  }
+
+  /* ── Scale legend (bottom-left) ── */
+  .scale-legend {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .scale-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .scale-bar {
+    width: 60px;
+    height: 2px;
+    background: rgba(255,255,255,0.5);
+    border-radius: 1px;
+    position: relative;
+  }
+  .scale-bar::before, .scale-bar::after {
+    content: '';
+    position: absolute;
+    width: 1px; height: 8px;
+    background: rgba(255,255,255,0.5);
+    top: -3px;
+  }
+  .scale-bar::before { left: 0; }
+  .scale-bar::after { right: 0; }
+  .scale-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: rgba(255,255,255,0.4);
+  }
+  .scale-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: rgba(255,255,255,0.2);
+  }
+
+  /* ── Status bar (very bottom) ── */
+  .status-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    background: rgba(10, 10, 22, 0.6);
+    border-top: 1px solid rgba(255,255,255,0.04);
+    font-size: 11px;
+    color: rgba(255,255,255,0.25);
+    gap: 14px;
+    backdrop-filter: blur(8px);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .status-bar .dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: #4ade80;
+    margin-right: 4px;
+    display: inline-block;
+  }
+  .status-bar .spacer { flex: 1; }
+  .status-bar .coord {
+    color: rgba(255,255,255,0.15);
+  }
+</style>
+</head>
+<body>
+
+<div class="canvas-bg"></div>
+
+<!-- Floating toolbar, centered -->
+<div class="toolbar">
+  <span class="logo">auto<span class="dim">synth</span></span>
+  <div class="sep"></div>
+  <button class="active">Wire <span class="shortcut">W</span></button>
+  <button>Transistor <span class="shortcut">T</span></button>
+  <button>Capacitor <span class="shortcut">C</span></button>
+  <button>Resistor <span class="shortcut">R</span></button>
+  <div class="sep"></div>
+  <button class="run-btn">Run</button>
+</div>
+
+<!-- Scale legend -->
+<div class="scale-legend">
+  <div class="scale-bar-row">
+    <div class="scale-bar"></div>
+    <span class="scale-value">100 nm</span>
+  </div>
+  <span class="scale-sub">grid: 10 nm</span>
+</div>
+
+<!-- Hints -->
+<div class="hints">
+  <div class="hint-row">
+    <span class="kbd">Click</span>
+    <span class="label">place node</span>
+  </div>
+  <div class="hint-row">
+    <span class="kbd">Scroll</span>
+    <span class="label">zoom / wire width</span>
+  </div>
+  <div class="hint-row">
+    <span class="kbd">Drag</span>
+    <span class="label">pan</span>
+  </div>
+</div>
+
+<!-- Status bar -->
+<div class="status-bar">
+  <span><span class="dot"></span>Ready</span>
+  <span>0 nodes</span>
+  <span>0 wires</span>
+  <span class="spacer"></span>
+  <span class="coord">x: 0.000 nm &nbsp; y: 0.000 nm</span>
+  <span>wire</span>
+</div>
+
+</body>
+</html>

@@ -12,7 +12,7 @@
 /// # Examples
 ///
 /// ```
-/// use sim_ui::camera::Camera;
+/// use sim_editor::camera::Camera;
 ///
 /// let cam = Camera::new(800.0, 600.0);
 /// let (sx, sy) = cam.world_to_screen(0.0, 0.0);
