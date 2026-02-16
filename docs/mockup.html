@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoSynth Simulator — Visual Mockup</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #1a1a2e;
+    color: #e0e0e0;
+    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    user-select: none;
+  }
+
+  /* ── Canvas container ─────────────────────────────── */
+  #canvas {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  /* ── Grid layer (canvas) ─────────────────────────── */
+  #grid-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* ── Scale legend (bottom-left) ───────────────────── */
+  #scale-legend {
+    position: absolute;
+    bottom: 24px;
+    left: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 10;
+  }
+
+  #scale-bar-container {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  #scale-bar {
+    height: 3px;
+    background: #e0e0e0;
+    border-radius: 1px;
+    position: relative;
+  }
+
+  #scale-bar::before,
+  #scale-bar::after {
+    content: '';
+    position: absolute;
+    width: 1px;
+    height: 10px;
+    background: #e0e0e0;
+    top: -3.5px;
+  }
+  #scale-bar::before { left: 0; }
+  #scale-bar::after  { right: 0; }
+
+  #scale-label {
+    font-size: 12px;
+    color: rgba(255,255,255,0.6);
+    letter-spacing: 0.5px;
+  }
+
+  #zoom-label {
+    font-size: 10px;
+    color: rgba(255,255,255,0.3);
+    letter-spacing: 0.3px;
+  }
+
+  /* ── Info panel (top-left) ────────────────────────── */
+  #info-panel {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    z-index: 10;
+    padding: 12px 16px;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    backdrop-filter: blur(12px);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  #info-panel .title {
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.8);
+    letter-spacing: 0.5px;
+  }
+
+  #info-panel .subtitle {
+    font-size: 10px;
+    color: rgba(255,255,255,0.3);
+  }
+
+  /* ── Material selector (top-right) ────────────────── */
+  #material-panel {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 10;
+    padding: 10px 14px;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    backdrop-filter: blur(12px);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 11px;
+  }
+
+  #material-panel .mat-label {
+    color: rgba(255,255,255,0.35);
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .mat-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    color: rgba(255,255,255,0.6);
+  }
+
+  .mat-option.active {
+    background: rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.9);
+  }
+
+  .mat-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  .mat-dot.copper   { background: #e8a45a; }
+  .mat-dot.aluminum { background: #a8b5c4; }
+  .mat-dot.resistor { background: #7a6a5a; }
+
+  /* ── Circuit elements (SVG overlay) ───────────────── */
+  #circuit-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+  }
+
+  /* Node circles */
+  .node-fixed {
+    fill: none;
+    stroke: #4ade80;
+    stroke-width: 2;
+  }
+
+  .node-floating {
+    fill: none;
+    stroke: #f59e0b;
+    stroke-width: 2;
+  }
+
+  .node-center {
+    fill: rgba(255,255,255,0.15);
+  }
+
+  /* Wire gradient */
+  .wire {
+    stroke-linecap: round;
+    fill: none;
+  }
+
+  /* Node labels */
+  .node-label {
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 11px;
+    fill: rgba(255,255,255,0.5);
+  }
+
+  .wire-label {
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 9px;
+    fill: rgba(255,255,255,0.35);
+  }
+
+  /* Voltage annotation */
+  .voltage-tag {
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  /* ── Hint bar (bottom-right) ──────────────────────── */
+  #hints {
+    position: absolute;
+    bottom: 24px;
+    right: 24px;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    font-size: 10px;
+    color: rgba(255,255,255,0.25);
+  }
+
+  .hint-key {
+    display: inline-block;
+    padding: 1px 5px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 3px;
+    font-size: 9px;
+    margin-right: 4px;
+  }
+
+  /* ── Zoom controls ────────────────────────────────── */
+  #zoom-controls {
+    position: absolute;
+    bottom: 80px;
+    left: 24px;
+    z-index: 10;
+    display: flex;
+    gap: 2px;
+  }
+
+  #zoom-controls button {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.5);
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(8px);
+  }
+
+  #zoom-controls button:hover {
+    background: rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.8);
+  }
+
+  /* ── Cursor crosshair ─────────────────────────────── */
+  #crosshair-h, #crosshair-v {
+    position: absolute;
+    background: rgba(255,255,255,0.06);
+    pointer-events: none;
+    z-index: 3;
+    display: none;
+  }
+  #crosshair-h { height: 1px; width: 100%; left: 0; }
+  #crosshair-v { width: 1px; height: 100%; top: 0; }
+
+  /* ── Coordinate readout ───────────────────────────── */
+  #coords {
+    position: absolute;
+    bottom: 26px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    font-size: 10px;
+    color: rgba(255,255,255,0.25);
+    letter-spacing: 0.5px;
+  }
+</style>
+</head>
+<body>
+
+<div id="canvas">
+  <!-- Grid background (canvas for perfect dot alignment) -->
+  <canvas id="grid-canvas"></canvas>
+
+  <!-- Crosshair guides -->
+  <div id="crosshair-h"></div>
+  <div id="crosshair-v"></div>
+
+  <!-- Circuit SVG overlay -->
+  <svg id="circuit-layer" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <!-- Voltage gradient: high (green) → mid (yellow) → low (dark) -->
+      <linearGradient id="wire-gradient-1" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%"   stop-color="#4ade80" />
+        <stop offset="100%" stop-color="#f59e0b" />
+      </linearGradient>
+      <linearGradient id="wire-gradient-2" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%"   stop-color="#f59e0b" />
+        <stop offset="100%" stop-color="#ef4444" />
+      </linearGradient>
+      <!-- Resistor symbol gradient -->
+      <linearGradient id="resistor-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%"   stop-color="#f59e0b" />
+        <stop offset="50%"  stop-color="#d97706" />
+        <stop offset="100%" stop-color="#b45309" />
+      </linearGradient>
+    </defs>
+
+    <!-- === VCC node (fixed, 5V) === -->
+    <circle cx="300" cy="350" r="14" class="node-fixed" />
+    <circle cx="300" cy="350" r="3" class="node-center" style="fill: #4ade80" />
+    <text x="300" y="330" text-anchor="middle" class="node-label">VCC</text>
+    <text x="300" y="382" text-anchor="middle" class="voltage-tag" fill="#4ade80">5.00 V</text>
+
+    <!-- === Wire: VCC → mid (copper, 1mm) === -->
+    <line x1="314" y1="350" x2="530" y2="350"
+          class="wire" stroke="url(#wire-gradient-1)" stroke-width="4" />
+    <!-- Wire info -->
+    <text x="422" y="340" text-anchor="middle" class="wire-label">Cu 1mm × 1μm²</text>
+    <text x="422" y="365" text-anchor="middle" class="wire-label" style="fill: rgba(255,255,255,0.2)">R = 16.8 Ω</text>
+
+    <!-- === Mid node (floating) === -->
+    <circle cx="560" cy="350" r="14" class="node-floating" />
+    <circle cx="560" cy="350" r="3" class="node-center" style="fill: #f59e0b" />
+    <text x="560" y="330" text-anchor="middle" class="node-label">mid</text>
+    <text x="560" y="382" text-anchor="middle" class="voltage-tag" fill="#f59e0b">2.50 V</text>
+
+    <!-- === Resistor: mid → GND (high-ρ material, 1mm) === -->
+    <!-- Lead in -->
+    <line x1="574" y1="350" x2="640" y2="350"
+          class="wire" stroke="url(#wire-gradient-2)" stroke-width="4" />
+    <!-- Resistor zigzag body -->
+    <polyline points="640,350 650,338 665,362 680,338 695,362 710,338 725,362 735,350"
+              class="wire" stroke="url(#resistor-gradient)" stroke-width="2.5"
+              stroke-linejoin="round" />
+    <!-- Resistor label -->
+    <text x="688" y="320" text-anchor="middle" class="wire-label">1kΩ carbon</text>
+    <!-- Lead out -->
+    <line x1="735" y1="350" x2="800" y2="350"
+          class="wire" stroke="#ef4444" stroke-width="4" opacity="0.6" />
+
+    <!-- === GND node (fixed, 0V) === -->
+    <circle cx="830" cy="350" r="14" class="node-fixed" />
+    <circle cx="830" cy="350" r="3" class="node-center" style="fill: #ef4444" />
+    <text x="830" y="330" text-anchor="middle" class="node-label">GND</text>
+    <text x="830" y="382" text-anchor="middle" class="voltage-tag" fill="#ef4444">0.00 V</text>
+
+    <!-- === GND symbol === -->
+    <g transform="translate(830, 400)">
+      <line x1="0" y1="0" x2="0" y2="8" stroke="rgba(255,255,255,0.3)" stroke-width="1.5" />
+      <line x1="-10" y1="8"  x2="10"  y2="8"  stroke="rgba(255,255,255,0.3)" stroke-width="1.5" />
+      <line x1="-6"  y1="13" x2="6"   y2="13" stroke="rgba(255,255,255,0.3)" stroke-width="1.5" />
+      <line x1="-2"  y1="18" x2="2"   y2="18" stroke="rgba(255,255,255,0.3)" stroke-width="1.5" />
+    </g>
+
+    <!-- === VCC supply symbol === -->
+    <g transform="translate(300, 304)">
+      <line x1="0" y1="0" x2="0" y2="-12" stroke="rgba(255,255,255,0.3)" stroke-width="1.5" />
+      <line x1="-8" y1="-12" x2="8" y2="-12" stroke="#4ade80" stroke-width="2" />
+    </g>
+
+    <!-- === Current flow arrows === -->
+    <g opacity="0.2">
+      <text x="370" y="345" font-size="14" fill="#4ade80">→</text>
+      <text x="450" y="345" font-size="14" fill="#d4a03a">→</text>
+      <text x="610" y="345" font-size="14" fill="#d97706">→</text>
+      <text x="760" y="345" font-size="14" fill="#ef4444">→</text>
+    </g>
+  </svg>
+
+  <!-- Info panel -->
+  <div id="info-panel">
+    <div class="title">AutoSynth Simulator</div>
+    <div class="subtitle">voltage divider — steady state</div>
+  </div>
+
+  <!-- Material selector -->
+  <div id="material-panel">
+    <div class="mat-label">Material</div>
+    <div class="mat-option active">
+      <div class="mat-dot copper"></div>
+      Copper (ρ = 1.68e-8)
+    </div>
+    <div class="mat-option">
+      <div class="mat-dot aluminum"></div>
+      Aluminum (ρ = 2.65e-8)
+    </div>
+    <div class="mat-option">
+      <div class="mat-dot resistor"></div>
+      Carbon (ρ = 3.5e-5)
+    </div>
+  </div>
+
+  <!-- Scale legend -->
+  <div id="scale-legend">
+    <div id="scale-bar-container">
+      <div id="scale-bar"></div>
+      <span id="scale-label"></span>
+    </div>
+    <span id="zoom-label"></span>
+  </div>
+
+  <!-- Zoom controls -->
+  <div id="zoom-controls">
+    <button id="zoom-in">+</button>
+    <button id="zoom-out">−</button>
+  </div>
+
+  <!-- Hints -->
+  <div id="hints">
+    <div><span class="hint-key">Click</span> place node</div>
+    <div><span class="hint-key">Scroll</span> zoom / wire width</div>
+    <div><span class="hint-key">Drag</span> pan</div>
+  </div>
+
+  <!-- Coordinate readout -->
+  <div id="coords">x: 0.000 mm, y: 0.000 mm</div>
+</div>
+
+<script>
+  // ── Continuous zoom + canvas grid ────────────────────
+  //
+  // zoom = pixels per meter. The grid picks a "nice" spacing
+  // (1, 2, 5 × 10^n meters) so minor dots are ~20-80px apart.
+  // Major dots = 10× minor spacing. Both drawn in a single canvas
+  // pass so alignment is guaranteed — major dots are a subset of
+  // minor dots, checked by coordinate, not a separate layer.
+
+  let zoom = 1e6;   // px per meter — start at 1px = 1μm
+  let panX = 0, panY = 0;  // pan offset in pixels
+  let isDragging = false;
+  let dragStartX, dragStartY;
+  let mouseX = 0, mouseY = 0;
+
+  const gridCanvas = document.getElementById('grid-canvas');
+  const ctx = gridCanvas.getContext('2d');
+  const scaleBar = document.getElementById('scale-bar');
+  const scaleLabel = document.getElementById('scale-label');
+  const zoomLabel = document.getElementById('zoom-label');
+  const coords = document.getElementById('coords');
+  const crossH = document.getElementById('crosshair-h');
+  const crossV = document.getElementById('crosshair-v');
+  const circuitLayer = document.getElementById('circuit-layer');
+
+  // ── Grid spacing logic ────────────────────────────────
+  // Pick the first "nice" spacing where dots are in [minPx, maxPx].
+  // Nice numbers: 1, 2, 5, 10, 20, 50, ... in meters.
+
+  function niceGridSpacing(zoom, minPx, maxPx) {
+    const bases = [1, 2, 5];
+    for (let exp = -12; exp < 6; exp++) {
+      for (const b of bases) {
+        const spacing_m = b * Math.pow(10, exp);
+        const spacing_px = spacing_m * zoom;
+        if (spacing_px >= minPx && spacing_px <= maxPx) {
+          return { meters: spacing_m, pixels: spacing_px };
+        }
+      }
+    }
+    return { meters: 1e-3, pixels: 1e-3 * zoom };
+  }
+
+  function formatLength(meters) {
+    const abs = Math.abs(meters);
+    if (abs < 1e-7)       return (meters * 1e9).toFixed(1) + ' nm';
+    if (abs < 1e-4)       return (meters * 1e6).toFixed(1) + ' μm';
+    if (abs < 1e-1)       return (meters * 1e3).toFixed(2) + ' mm';
+    if (abs < 1)          return (meters * 100).toFixed(2) + ' cm';
+    return meters.toFixed(3) + ' m';
+  }
+
+  function formatGridSpacing(meters) {
+    const abs = Math.abs(meters);
+    if (abs < 1e-6)       return (meters * 1e9)  + ' nm';
+    if (abs < 1e-3)       return (meters * 1e6)  + ' μm';
+    if (abs < 1)          return (meters * 1e3)   + ' mm';
+    return meters + ' m';
+  }
+
+  // ── Resize canvas to match window ─────────────────────
+
+  function resizeCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    gridCanvas.width = window.innerWidth * dpr;
+    gridCanvas.height = window.innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  // ── Draw grid dots on canvas ──────────────────────────
+  //
+  // Algorithm:
+  // 1. Compute minor spacing in meters via niceGridSpacing()
+  // 2. Major spacing = minor × 10
+  // 3. Find visible world-space bounds from screen edges
+  // 4. Snap to first grid line at or before the left/top edge
+  // 5. Iterate all minor grid points in the visible area
+  // 6. For each point, check if it's also a major grid point
+  //    (both x and y are multiples of majorSpacing)
+  // 7. Draw major dots bigger+brighter, minor dots smaller+fainter
+  //
+  // Because major dots are drawn at the same positions as some
+  // minor dots (they're a strict subset), alignment is guaranteed.
+
+  function drawGrid() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+
+    ctx.clearRect(0, 0, w, h);
+
+    const minor = niceGridSpacing(zoom, 20, 80);
+    const minorM = minor.meters;
+    const majorM = minorM * 10;
+
+    // Visible world bounds
+    const worldLeft   = -panX / zoom;
+    const worldRight  = (w - panX) / zoom;
+    const worldTop    = -panY / zoom;
+    const worldBottom = (h - panY) / zoom;
+
+    // Snap to first grid line at or before visible edge
+    const startX = Math.floor(worldLeft / minorM) * minorM;
+    const startY = Math.floor(worldTop / minorM) * minorM;
+
+    // Tolerance for checking "is this a multiple of majorM?"
+    // Use a small fraction of minorM to avoid floating-point misses
+    const eps = minorM * 0.01;
+
+    // Draw all dots in a single pass
+    for (let wx = startX; wx <= worldRight; wx += minorM) {
+      const sx = wx * zoom + panX;
+
+      // Is this x a major grid line?
+      const xMajor = Math.abs(wx - Math.round(wx / majorM) * majorM) < eps;
+
+      for (let wy = startY; wy <= worldBottom; wy += minorM) {
+        const sy = wy * zoom + panY;
+
+        // Is this y a major grid line?
+        const yMajor = Math.abs(wy - Math.round(wy / majorM) * majorM) < eps;
+
+        if (xMajor && yMajor) {
+          // Major dot: larger, brighter
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+          ctx.beginPath();
+          ctx.arc(sx, sy, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Minor dot: smaller, fainter
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+          ctx.beginPath();
+          ctx.arc(sx, sy, 0.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+  }
+
+  // ── Render ────────────────────────────────────────────
+
+  function update() {
+    const minor = niceGridSpacing(zoom, 20, 80);
+    const majorPx = minor.pixels * 10;
+
+    // Draw grid on canvas
+    drawGrid();
+
+    // Scale bar: show the major grid distance
+    scaleBar.style.width = majorPx + 'px';
+    scaleLabel.textContent = formatGridSpacing(minor.meters * 10);
+    zoomLabel.textContent = `grid: ${formatGridSpacing(minor.meters)}`;
+
+    // Circuit layer transform (pan + zoom)
+    // SVG authored at 1px = 1μm (1e-6 m).
+    const circuitScale = zoom * 1e-6;
+    circuitLayer.style.transform =
+      `translate(${panX}px, ${panY}px) scale(${circuitScale})`;
+    circuitLayer.style.transformOrigin = '0 0';
+  }
+
+  // ── Screen px ↔ world meters ──────────────────────────
+
+  function screenToWorld(sx, sy) {
+    return {
+      x: (sx - panX) / zoom,
+      y: (sy - panY) / zoom,
+    };
+  }
+
+  // ── Mouse interaction ─────────────────────────────────
+
+  document.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const zoomFactor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+
+    // Zoom toward cursor position
+    const mx = e.clientX;
+    const my = e.clientY;
+
+    // World point under cursor before zoom
+    const wx = (mx - panX) / zoom;
+    const wy = (my - panY) / zoom;
+
+    zoom *= zoomFactor;
+
+    // Clamp zoom: ~1px = 0.1nm to ~1px = 10m
+    zoom = Math.max(1e-2, Math.min(1e13, zoom));
+
+    // Adjust pan so world point stays under cursor
+    panX = mx - wx * zoom;
+    panY = my - wy * zoom;
+
+    update();
+  }, { passive: false });
+
+  document.addEventListener('mousedown', (e) => {
+    if (e.button === 1 || (e.button === 0 && e.altKey) || (e.button === 0 && e.metaKey)) {
+      isDragging = true;
+      dragStartX = e.clientX - panX;
+      dragStartY = e.clientY - panY;
+      document.body.style.cursor = 'grabbing';
+      e.preventDefault();
+    }
+  });
+
+  document.addEventListener('mousemove', (e) => {
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+
+    // Crosshair
+    crossH.style.display = 'block';
+    crossV.style.display = 'block';
+    crossH.style.top = e.clientY + 'px';
+    crossV.style.left = e.clientX + 'px';
+
+    // Coordinate readout
+    const w = screenToWorld(e.clientX, e.clientY);
+    coords.textContent = `x: ${formatLength(w.x)},  y: ${formatLength(w.y)}`;
+
+    if (isDragging) {
+      panX = e.clientX - dragStartX;
+      panY = e.clientY - dragStartY;
+      update();
+    }
+  });
+
+  document.addEventListener('mouseup', () => {
+    isDragging = false;
+    document.body.style.cursor = '';
+  });
+
+  document.addEventListener('mouseleave', () => {
+    crossH.style.display = 'none';
+    crossV.style.display = 'none';
+  });
+
+  // Zoom buttons
+  document.getElementById('zoom-in').addEventListener('click', () => {
+    const cx = window.innerWidth / 2;
+    const cy = window.innerHeight / 2;
+    const wx = (cx - panX) / zoom;
+    const wy = (cy - panY) / zoom;
+    zoom *= 1.5;
+    zoom = Math.min(1e13, zoom);
+    panX = cx - wx * zoom;
+    panY = cy - wy * zoom;
+    update();
+  });
+  document.getElementById('zoom-out').addEventListener('click', () => {
+    const cx = window.innerWidth / 2;
+    const cy = window.innerHeight / 2;
+    const wx = (cx - panX) / zoom;
+    const wy = (cy - panY) / zoom;
+    zoom /= 1.5;
+    zoom = Math.max(1e-2, zoom);
+    panX = cx - wx * zoom;
+    panY = cy - wy * zoom;
+    update();
+  });
+
+  // ── Resize handling ──────────────────────────────────
+  window.addEventListener('resize', () => {
+    resizeCanvas();
+    update();
+  });
+
+  // ── Init ──────────────────────────────────────────────
+  resizeCanvas();
+  // Center the circuit (authored around x=300-830, y=300-420 in μm coords)
+  const cx = window.innerWidth / 2;
+  const cy = window.innerHeight / 2;
+  const circuitCenterX_m = 565e-6; // ~565μm
+  const circuitCenterY_m = 350e-6; // ~350μm
+  panX = cx - circuitCenterX_m * zoom;
+  panY = cy - circuitCenterY_m * zoom;
+  update();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,6 @@
+[workspace]
+members = [
+    "crates/sim-core",
+    "crates/sim-ui",
+]
+resolver = "2"
